@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useState } from "react";
+import { isAxiosError } from "axios";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -13,6 +14,7 @@ import { useWebSocket } from "@/lib/hooks/useWebSocket";
 import { SeverityBadge } from "@/components/common/SeverityBadge";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { ConfidenceBar } from "@/components/common/ConfidenceBar";
+import { LoadError } from "@/components/common/LoadError";
 import { PageLoader } from "@/components/common/LoadingSpinner";
 import { toast } from "@/components/toaster";
 import { formatDate, formatRelativeTime, confidenceColor, formatConfidence } from "@/lib/utils/formatters";
@@ -38,7 +40,7 @@ function highlightRedacted(text: string) {
 export default function IncidentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
-  const { data: incident, isLoading } = useIncident(id);
+  const { data: incident, isLoading, error, refetch } = useIncident(id);
   const { data: auditData } = useEntityAuditLogs(id);
   const { data: policyLogsData } = usePolicyLogs({ incident_id: id });
   const updateIncident = useUpdateIncident(id);
@@ -47,7 +49,6 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
   const [aiAnimated, setAiAnimated] = useState(false);
 
   useWebSocket({
-    subscriptions: ["incidents"],
     onIncidentAnalyzed: (data) => {
       const d = data as { incidentId?: string };
       if (d.incidentId === id) {
@@ -59,6 +60,9 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
   });
 
   if (isLoading) return <PageLoader />;
+  if (!incident && (!isAxiosError(error) || error.response?.status !== 404)) {
+    return <LoadError resource="the incident" retry={refetch} />;
+  }
   if (!incident) return (
     <div className="text-center py-20">
       <p className="text-gray-400">Incident not found.</p>
@@ -87,9 +91,8 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
     }
   };
 
-  const auditLogs = auditData?.data ?? [];
+  const auditLogs = auditData ?? [];
   const policyLogs = policyLogsData?.data ?? [];
-  const allViolations = policyLogs.flatMap((pl) => pl.violations ?? []);
 
   return (
     <div className="max-w-[1400px] space-y-4">
@@ -102,15 +105,15 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
       <div className="bg-[#111827] border border-[#2D3748] rounded-xl p-5">
         <div className="flex flex-wrap items-start gap-4">
           <div className="flex-1 min-w-0">
-            <h2 className="text-xl font-bold text-white leading-snug">{incident.title}</h2>
+            <h2 className="text-xl font-bold text-white leading-snug">{incident.title ?? incident.source}</h2>
             <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-gray-500">
               <span>Source: <span className="text-gray-300">{incident.source}</span></span>
               <span>·</span>
               <span>{formatDate(incident.created_at)}</span>
-              {incident.traceId && (
+              {incident.trace_id && (
                 <>
                   <span>·</span>
-                  <span className="font-mono text-gray-400">{incident.traceId.slice(0, 16)}…</span>
+                  <span className="font-mono text-gray-400">{incident.trace_id.slice(0, 16)}…</span>
                 </>
               )}
             </div>
@@ -209,14 +212,14 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
           </div>
 
           {/* Log viewer */}
-          {incident.sanitized_log && (
+          {incident.sanitized_snippet && (
             <div className="bg-[#111827] border border-[#2D3748] rounded-xl p-5">
               <div className="flex items-center gap-2 mb-3">
                 <FileText className="w-4 h-4 text-gray-400" />
                 <h3 className="text-sm font-semibold text-white">Sanitized Log</h3>
               </div>
               <pre className="bg-[#0A0E1A] rounded-lg p-4 text-xs font-mono text-gray-300 overflow-x-auto leading-relaxed whitespace-pre-wrap border border-[#2D3748]">
-                {highlightRedacted(incident.sanitized_log)}
+                {highlightRedacted(incident.sanitized_snippet)}
               </pre>
             </div>
           )}
@@ -258,38 +261,34 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
             <h3 className="text-sm font-semibold text-white mb-3">Metadata</h3>
             <dl className="space-y-2.5 text-xs">
               {[
-                ["ID", <span className="font-mono text-gray-300">{incident.id.slice(0, 12)}…</span>],
-                ["Trace ID", incident.traceId ? <span className="font-mono text-gray-300">{incident.traceId.slice(0, 16)}…</span> : "—"],
-                ["Team", incident.team ?? "—"],
+                ["ID", incident.id],
+                ["Trace ID", incident.trace_id],
+                ["Team", incident.team_id ?? "—"],
                 ["Assigned to", incident.assigned_to ?? "—"],
                 ["Updated", formatRelativeTime(incident.updated_at)],
               ].map(([label, val]) => (
                 <div key={String(label)} className="flex justify-between items-start gap-2">
                   <dt className="text-gray-500">{label}</dt>
-                  <dd className="text-right">{val as React.ReactNode}</dd>
+                  <dd className="text-right break-all">{val}</dd>
                 </div>
               ))}
             </dl>
           </div>
 
           {/* Policy violations */}
-          {allViolations.length > 0 && (
+          {policyLogs.length > 0 && (
             <div className="bg-[#111827] border border-red-500/15 rounded-xl p-5">
               <div className="flex items-center gap-2 mb-3">
                 <Shield className="w-4 h-4 text-red-400" />
                 <h3 className="text-sm font-semibold text-white">Policy Violations</h3>
-                <span className="ml-auto text-xs font-bold text-red-400 bg-red-500/10 px-1.5 py-0.5 rounded-md">{allViolations.length}</span>
+                <span className="ml-auto text-xs font-bold text-red-400 bg-red-500/10 px-1.5 py-0.5 rounded-md">{policyLogs.length}</span>
               </div>
               <div className="space-y-2">
-                {allViolations.map((v, i) => (
-                  <div key={i} className="bg-red-500/5 border border-red-500/10 rounded-lg p-2.5">
-                    <p className="text-xs font-semibold text-red-400">{v.policy_name}</p>
-                    <p className="text-xs text-gray-400 mt-0.5 font-mono">{v.violation_text}</p>
-                    {v.matched_keyword && (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] bg-red-500/10 text-red-300 border border-red-500/15 mt-1">
-                        keyword: {v.matched_keyword}
-                      </span>
-                    )}
+                {policyLogs.map((v) => (
+                  <div key={v.id} className="bg-red-500/5 border border-red-500/10 rounded-lg p-2.5">
+                    <p className="text-xs font-semibold text-red-400">{v.policy_name ?? "Policy"}</p>
+                    <p className="text-xs text-gray-400 mt-0.5 font-mono">{v.detected_violation}</p>
+                    <p className="text-xs text-gray-400 capitalize">{v.action_taken}</p>
                   </div>
                 ))}
               </div>

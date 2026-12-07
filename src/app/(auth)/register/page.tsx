@@ -40,11 +40,10 @@ export default function RegisterPage() {
     try {
       const result = await usersApi.register(data.name, data.email, data.password);
       login(result.user, result.token);
-      document.cookie = `sentinel-token=${result.token}; path=/; max-age=86400`;
-      router.push("/");
+      router.replace("/");
     } catch (err: unknown) {
-      const error = err as { response?: { data?: { message?: string } } };
-      setServerError(error?.response?.data?.message || "Registration failed. Please try again.");
+      const error = err as { response?: { data?: { message?: string; error?: string } } };
+      setServerError(error.response?.data?.message || error.response?.data?.error || "Registration failed. Please try again.");
     }
   };
 

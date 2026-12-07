@@ -35,12 +35,12 @@ export default function LoginPage() {
     try {
       const result = await usersApi.login(data.email, data.password);
       login(result.user, result.token);
-      // Also set cookie for middleware
-      document.cookie = `sentinel-token=${result.token}; path=/; max-age=86400`;
-      router.push("/");
+      const from = new URLSearchParams(window.location.search).get("from");
+      const target = new URL(from?.startsWith("/") ? from : "/", window.location.origin);
+      router.replace(target.origin === window.location.origin ? target.pathname + target.search : "/");
     } catch (err: unknown) {
-      const error = err as { response?: { data?: { message?: string } } };
-      setServerError(error?.response?.data?.message || "Invalid credentials. Please try again.");
+      const error = err as { response?: { data?: { message?: string; error?: string } } };
+      setServerError(error.response?.data?.message || error.response?.data?.error || "Unable to sign in. Please try again.");
     }
   };
 

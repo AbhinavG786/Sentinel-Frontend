@@ -17,8 +17,15 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       token: null,
       isAuthenticated: false,
-      login: (user, token) => set({ user, token, isAuthenticated: true }),
-      logout: () => set({ user: null, token: null, isAuthenticated: false }),
+      login: (user, token) => {
+        const secure = location.protocol === "https:" ? "; secure" : "";
+        document.cookie = `sentinel-token=active; path=/; max-age=604800; samesite=lax${secure}`;
+        set({ user, token, isAuthenticated: true });
+      },
+      logout: () => {
+        document.cookie = "sentinel-token=; path=/; max-age=0; samesite=lax";
+        set({ user: null, token: null, isAuthenticated: false });
+      },
       updateUser: (partial) =>
         set((state) => ({
           user: state.user ? { ...state.user, ...partial } : null,

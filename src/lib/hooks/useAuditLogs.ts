@@ -6,6 +6,7 @@ export function useAuditLogs(filters: AuditFilters = {}) {
     queryKey: ["audit-logs", filters],
     queryFn: () => auditApi.list(filters),
     staleTime: 20_000,
+    refetchInterval: 30_000,
   });
 }
 
@@ -14,6 +15,7 @@ export function useEntityAuditLogs(entityId: string) {
     queryKey: ["audit-logs", "entity", entityId],
     queryFn: () => auditApi.getByEntity(entityId),
     enabled: !!entityId,
+    refetchInterval: 30_000,
   });
 }
 
@@ -22,5 +24,6 @@ export function usePolicyLogs(filters: { incident_id?: string; page?: number; li
     queryKey: ["policy-logs", filters],
     queryFn: () => auditApi.policyLogs(filters),
     staleTime: 20_000,
+    refetchInterval: 30_000,
   });
 }

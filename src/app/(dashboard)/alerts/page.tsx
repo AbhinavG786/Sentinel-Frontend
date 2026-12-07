@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle, Bell, Filter } from "lucide-react";
+import { CheckCircle, Filter } from "lucide-react";
 import { useAlerts, useAcknowledgeAlert } from "@/lib/hooks/useAlerts";
 import { useWebSocket } from "@/lib/hooks/useWebSocket";
 import { SeverityBadge } from "@/components/common/SeverityBadge";
+import { LoadError } from "@/components/common/LoadError";
 import { PageLoader } from "@/components/common/LoadingSpinner";
 import { EmptyState } from "@/components/common/EmptyState";
 import { toast } from "@/components/toaster";
@@ -17,7 +18,7 @@ export default function AlertsPage() {
   const [ackFilter, setAckFilter] = useState<"" | "true" | "false">("");
   const [page, setPage] = useState(1);
 
-  const { data, isLoading, refetch } = useAlerts({
+  const { data, isLoading, isError, refetch } = useAlerts({
     severity: severityFilter || undefined,
     acknowledged: ackFilter === "" ? undefined : ackFilter === "true",
     page,
@@ -27,7 +28,6 @@ export default function AlertsPage() {
   const acknowledge = useAcknowledgeAlert();
 
   useWebSocket({
-    subscriptions: ["alerts"],
     onAlertCreated: (d) => {
       const payload = d as { message?: string; severity?: string };
       toast.error(`Alert: ${payload.severity?.toUpperCase()}`, payload.message ?? "New alert received");
@@ -76,6 +76,8 @@ export default function AlertsPage() {
 
       {isLoading ? (
         <PageLoader />
+      ) : isError && !data ? (
+        <LoadError resource="alerts" retry={refetch} />
       ) : !data?.data?.length ? (
         <EmptyState icon={Filter} title="No alerts found" description="Adjust your filters or wait for new alerts to come in." />
       ) : (

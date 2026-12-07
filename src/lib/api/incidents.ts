@@ -1,5 +1,6 @@
 import apiClient from "./client";
-import type { IncidentListResponse, Incident, CreateIncidentDto, UpdateIncidentDto } from "../types/incident";
+import type { Incident, CreateIncidentDto, UpdateIncidentDto } from "../types/incident";
+import { flattenPage, type Paginated } from "./pagination";
 
 export interface IncidentFilters {
   status?: string;
@@ -11,7 +12,7 @@ export interface IncidentFilters {
 
 export const incidentsApi = {
   list: (filters: IncidentFilters = {}) =>
-    apiClient.get<IncidentListResponse>("/incidents", { params: filters }).then((r) => r.data),
+    apiClient.get<Paginated<Incident>>("/incidents", { params: filters }).then((r) => flattenPage(r.data)),
 
   get: (id: string) =>
     apiClient.get<Incident>(`/incidents/${id}`).then((r) => r.data),

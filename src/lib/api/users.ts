@@ -12,7 +12,7 @@ export const usersApi = {
     apiClient.get<User>(`/users/${id}`).then((r) => r.data),
 
   update: (id: string, dto: Partial<User & { password: string }>) =>
-    apiClient.patch<User>(`/users/${id}`, dto).then((r) => r.data),
+    apiClient.patch<{ updatedUser: User }>(`/users/${id}`, dto).then((r) => r.data.updatedUser),
 
   list: () =>
     apiClient.get<User[]>("/users").then((r) => r.data),

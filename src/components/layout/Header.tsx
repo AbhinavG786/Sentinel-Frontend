@@ -18,7 +18,7 @@ const pageTitles: Record<string, { title: string; description: string }> = {
 export function Header() {
   const pathname = usePathname();
   const { user } = useAuthStore();
-  const { liveAlertCount, resetAlertCount } = useUiStore();
+  const { liveAlertCount, resetAlertCount, realtimeConnected } = useUiStore();
 
   // Match nested routes too
   const matchedKey = Object.keys(pageTitles)
@@ -60,8 +60,8 @@ export function Header() {
 
         {/* Refresh indicator */}
         <div className="flex items-center gap-1.5 text-xs text-gray-500">
-          <RefreshCw className="w-3 h-3 animate-pulse text-emerald-400" />
-          <span className="hidden sm:inline">Live</span>
+          <RefreshCw className={cn("w-3 h-3", realtimeConnected && "text-emerald-400")} />
+          <span className="hidden sm:inline">{realtimeConnected ? "Live" : "Offline"}</span>
         </div>
 
         {/* User avatar */}

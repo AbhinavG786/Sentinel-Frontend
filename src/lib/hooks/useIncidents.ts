@@ -7,6 +7,7 @@ export function useIncidents(filters: IncidentFilters = {}) {
     queryKey: ["incidents", filters],
     queryFn: () => incidentsApi.list(filters),
     staleTime: 15_000,
+    refetchInterval: 30_000,
   });
 }
 
@@ -15,6 +16,7 @@ export function useIncident(id: string) {
     queryKey: ["incidents", id],
     queryFn: () => incidentsApi.get(id),
     enabled: !!id,
+    refetchInterval: (query) => query.state.data && !query.state.data.ai_summary ? 10_000 : false,
   });
 }
 

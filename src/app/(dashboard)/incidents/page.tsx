@@ -8,6 +8,7 @@ import { useWebSocket } from "@/lib/hooks/useWebSocket";
 import { SeverityBadge } from "@/components/common/SeverityBadge";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { ConfidenceBar } from "@/components/common/ConfidenceBar";
+import { LoadError } from "@/components/common/LoadError";
 import { PageLoader } from "@/components/common/LoadingSpinner";
 import { EmptyState } from "@/components/common/EmptyState";
 import { toast } from "@/components/toaster";
@@ -25,7 +26,7 @@ export default function IncidentsPage() {
   const [page, setPage] = useState(1);
   const [showCreate, setShowCreate] = useState(false);
 
-  const { data, isLoading, refetch } = useIncidents({
+  const { data, isLoading, isError, refetch } = useIncidents({
     search: search || undefined,
     severity: severity || undefined,
     status: status || undefined,
@@ -37,7 +38,6 @@ export default function IncidentsPage() {
   const createIncident = useCreateIncident();
 
   useWebSocket({
-    subscriptions: ["incidents"],
     onIncidentCreated: (d) => {
       const payload = d as { source?: string };
       toast.info("New Incident", `From ${payload.source ?? "unknown"}`);
@@ -107,6 +107,8 @@ export default function IncidentsPage() {
       <div className="rounded-xl border border-[#2D3748] bg-[#111827] overflow-hidden">
         {isLoading ? (
           <PageLoader />
+        ) : isError && !data ? (
+          <LoadError resource="incidents" retry={refetch} />
         ) : !data?.data?.length ? (
           <EmptyState
             icon={Filter}
@@ -131,7 +133,7 @@ export default function IncidentsPage() {
                     <tr key={incident.id} className="hover:bg-white/3 transition-colors group animate-slide-in-top">
                       <td className="px-4 py-3">
                         <Link href={`/incidents/${incident.id}`} className="text-white hover:text-indigo-300 transition-colors font-medium">
-                          {truncate(incident.title, 45)}
+                          {truncate(incident.title ?? incident.source, 45)}
                         </Link>
                         <p className="text-xs text-gray-500 font-mono mt-0.5">{incident.id.slice(0, 8)}…</p>
                       </td>
@@ -233,9 +235,9 @@ function CreateIncidentModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title || !source) return;
+    if (!title.trim() || !source.trim() || !log.trim()) return;
     setLoading(true);
-    await onCreate({ title, source, severity, sanitized_log: log || undefined });
+    await onCreate({ title: title.trim(), source: source.trim(), severity, description: log.trim() });
     setLoading(false);
   };
 
@@ -264,8 +266,8 @@ function CreateIncidentModal({
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1">Log snippet (optional)</label>
-            <textarea value={log} onChange={(e) => setLog(e.target.value)} rows={3}
+            <label className="block text-xs font-medium text-gray-400 mb-1">Description or log snippet *</label>
+            <textarea value={log} onChange={(e) => setLog(e.target.value)} rows={3} required
               className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white font-mono focus:outline-none focus:ring-1 focus:ring-indigo-500/50 resize-none placeholder-gray-600"
               placeholder="Paste a log snippet…" />
           </div>

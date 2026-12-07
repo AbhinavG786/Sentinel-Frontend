@@ -7,16 +7,16 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Allow public paths
-  if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
+  if (PUBLIC_PATHS.includes(pathname)) {
     return NextResponse.next();
   }
 
-  // Check for auth token in cookies (set on client login)
-  const token = request.cookies.get("sentinel-token")?.value;
+  // This cookie is a routing hint. The gateway verifies the bearer token.
+  const session = request.cookies.get("sentinel-token")?.value;
 
-  if (!token && pathname !== "/") {
+  if (!session) {
     const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("from", pathname);
+    loginUrl.searchParams.set("from", pathname + request.nextUrl.search);
     return NextResponse.redirect(loginUrl);
   }
 

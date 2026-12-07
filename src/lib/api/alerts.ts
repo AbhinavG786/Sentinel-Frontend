@@ -1,5 +1,6 @@
 import apiClient from "./client";
-import type { AlertListResponse, Alert } from "../types/alert";
+import type { Alert } from "../types/alert";
+import { flattenPage, type Paginated } from "./pagination";
 
 export interface AlertFilters {
   severity?: string;
@@ -10,11 +11,11 @@ export interface AlertFilters {
 
 export const alertsApi = {
   list: (filters: AlertFilters = {}) =>
-    apiClient.get<AlertListResponse>("/alerts", { params: filters }).then((r) => r.data),
+    apiClient.get<Paginated<Alert>>("/alerts", { params: filters }).then((r) => flattenPage(r.data)),
 
   get: (id: string) =>
     apiClient.get<Alert>(`/alerts/${id}`).then((r) => r.data),
 
   acknowledge: (id: string) =>
-    apiClient.patch<Alert>(`/alerts/${id}/ack`).then((r) => r.data),
+    apiClient.patch<{ alert: Alert }>(`/alerts/${id}/ack`).then((r) => r.data.alert),
 };

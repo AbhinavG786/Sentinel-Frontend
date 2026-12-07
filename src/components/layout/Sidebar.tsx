@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Shield,
   LayoutDashboard,
@@ -13,7 +13,6 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
-  Activity,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/lib/store/uiStore";
@@ -30,21 +29,19 @@ const navItems = [
 
 export function Sidebar() {
   const pathname = usePathname();
-  const router = useRouter();
   const { sidebarCollapsed, toggleSidebar, liveAlertCount } = useUiStore();
   const { user, logout } = useAuthStore();
 
   const handleLogout = () => {
     logout();
-    document.cookie = "sentinel-token=; path=/; max-age=0";
-    router.push("/login");
+    window.location.replace("/login");
   };
 
   return (
     <aside
       className={cn(
-        "flex flex-col h-full bg-[#111827] border-r border-[#2D3748] transition-all duration-300 ease-in-out relative z-20",
-        sidebarCollapsed ? "w-16" : "w-60"
+        "flex flex-col h-full shrink-0 w-16 bg-[#111827] border-r border-[#2D3748] transition-all duration-300 ease-in-out relative z-20",
+        sidebarCollapsed ? "sm:w-16" : "sm:w-60"
       )}
     >
       {/* Logo */}
@@ -56,7 +53,7 @@ export function Sidebar() {
           <Shield className="w-4 h-4 text-white" />
         </div>
         {!sidebarCollapsed && (
-          <span className="font-bold text-white text-lg tracking-tight">Sentinel</span>
+          <span className="hidden sm:inline font-bold text-white text-lg tracking-tight">Sentinel</span>
         )}
       </div>
 
@@ -68,6 +65,8 @@ export function Sidebar() {
             <Link
               key={href}
               href={href}
+              aria-label={label}
+              aria-current={isActive ? "page" : undefined}
               className={cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 group relative",
                 isActive
@@ -76,7 +75,7 @@ export function Sidebar() {
               )}
             >
               <Icon className={cn("w-4 h-4 flex-shrink-0", isActive ? "text-indigo-400" : "")} />
-              {!sidebarCollapsed && <span className="flex-1">{label}</span>}
+              {!sidebarCollapsed && <span className="hidden sm:inline flex-1">{label}</span>}
 
               {/* Alert badge */}
               {badge && liveAlertCount > 0 && (
@@ -84,7 +83,7 @@ export function Sidebar() {
                   "flex-shrink-0 rounded-full text-xs font-bold text-white gradient-primary",
                   sidebarCollapsed
                     ? "absolute -top-1 -right-1 w-4 h-4 flex items-center justify-center text-[9px]"
-                    : "w-5 h-5 flex items-center justify-center"
+                    : "absolute -top-1 -right-1 w-4 h-4 flex items-center justify-center text-[9px] sm:static sm:w-5 sm:h-5 sm:text-xs"
                 )}>
                   {liveAlertCount > 9 ? "9+" : liveAlertCount}
                 </span>
@@ -101,24 +100,13 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* Live indicator */}
-      {!sidebarCollapsed && (
-        <div className="px-4 py-2 border-t border-[#2D3748]">
-          <div className="flex items-center gap-2 text-xs text-gray-500">
-            <Activity className="w-3 h-3 text-emerald-400" />
-            <span className="text-emerald-400">Live</span>
-            <span>monitoring active</span>
-          </div>
-        </div>
-      )}
-
       {/* User + Logout */}
       <div className={cn(
         "flex items-center border-t border-[#2D3748] p-3 gap-3",
         sidebarCollapsed ? "justify-center flex-col" : ""
       )}>
         {!sidebarCollapsed && user && (
-          <div className="flex-1 min-w-0">
+          <div className="hidden sm:block flex-1 min-w-0">
             <p className="text-sm font-medium text-white truncate">{user.name}</p>
             <p className="text-xs text-gray-500 truncate">{user.email}</p>
           </div>
@@ -135,7 +123,8 @@ export function Sidebar() {
       {/* Collapse toggle */}
       <button
         onClick={toggleSidebar}
-        className="absolute -right-3 top-20 w-6 h-6 rounded-full bg-[#1C2333] border border-[#2D3748] flex items-center justify-center text-gray-400 hover:text-white hover:bg-indigo-500/20 transition-all z-30"
+        aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        className="hidden sm:flex absolute -right-3 top-20 w-6 h-6 rounded-full bg-[#1C2333] border border-[#2D3748] items-center justify-center text-gray-400 hover:text-white hover:bg-indigo-500/20 transition-all z-30"
       >
         {sidebarCollapsed ? <ChevronRight className="w-3 h-3" /> : <ChevronLeft className="w-3 h-3" />}
       </button>

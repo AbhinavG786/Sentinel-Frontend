@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useAuthStore } from "@/lib/store/authStore";
 import { usersApi } from "@/lib/api/users";
 import { toast } from "@/components/toaster";
-import { User, Users, Bell, Key, Copy, Check } from "lucide-react";
+import { User, Users, Bell, Key } from "lucide-react";
+import { ProjectKeys } from "@/components/settings/ProjectKeys";
 import { cn } from "@/lib/utils";
 
 type Tab = "profile" | "team" | "notifications" | "api";
@@ -12,30 +13,22 @@ type Tab = "profile" | "team" | "notifications" | "api";
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<Tab>("profile");
   const { user, updateUser } = useAuthStore();
-  const [name, setName] = useState(user?.name ?? "");
-  const [email, setEmail] = useState(user?.email ?? "");
+  const [name, setName] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const mockApiKey = `sk-sentinel-${(user?.id ?? "demo").slice(0, 8)}-xxxxxxxxxxxx`;
-
-  const handleCopy = () => {
-    navigator.clipboard.writeText(mockApiKey);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
     setSaving(true);
     try {
-      const dto: Record<string, string> = { name, email };
+      const dto: Record<string, string> = { name: name ?? user.name, email: email ?? user.email };
       if (password) dto.password = password;
       const updated = await usersApi.update(user.id, dto);
       updateUser(updated);
       toast.success("Profile updated");
+      setName(null);
+      setEmail(null);
       setPassword("");
     } catch {
       toast.error("Failed to update profile");
@@ -54,7 +47,7 @@ export default function SettingsPage() {
   return (
     <div className="max-w-3xl space-y-6">
       {/* Tabs */}
-      <div className="flex gap-1 bg-[#111827] rounded-lg p-1 border border-[#2D3748] w-fit">
+      <div className="flex flex-wrap gap-1 bg-[#111827] rounded-lg p-1 border border-[#2D3748] w-fit">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -79,17 +72,17 @@ export default function SettingsPage() {
           <form onSubmit={handleSaveProfile} className="space-y-4 max-w-md">
             <div>
               <label className="block text-xs font-medium text-gray-400 mb-1.5">Full Name</label>
-              <input value={name} onChange={(e) => setName(e.target.value)}
+              <input value={name ?? user?.name ?? ""} required onChange={(e) => setName(e.target.value)}
                 className="w-full px-3 py-2.5 bg-white/5 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-indigo-500/50" />
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-400 mb-1.5">Email Address</label>
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+              <input type="email" value={email ?? user?.email ?? ""} required onChange={(e) => setEmail(e.target.value)}
                 className="w-full px-3 py-2.5 bg-white/5 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-indigo-500/50" />
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-400 mb-1.5">New Password <span className="text-gray-600">(leave blank to keep current)</span></label>
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••"
+              <input type="password" minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••"
                 className="w-full px-3 py-2.5 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder-gray-600 focus:outline-none focus:ring-1 focus:ring-indigo-500/50" />
             </div>
             <div className="flex items-center gap-2 pt-2">
@@ -112,7 +105,7 @@ export default function SettingsPage() {
       {/* Team Tab */}
       {activeTab === "team" && (
         <div className="bg-[#111827] border border-[#2D3748] rounded-xl p-6">
-          <h3 className="text-base font-semibold text-white mb-5">Team Members</h3>
+          <h3 className="text-base font-semibold text-white mb-5">Team Account</h3>
           <div className="space-y-3">
             {[user].filter(Boolean).map((member) => (
               <div key={member!.id} className="flex items-center gap-3 p-3 rounded-lg bg-white/3 border border-white/5">
@@ -128,7 +121,7 @@ export default function SettingsPage() {
                 </span>
               </div>
             ))}
-            <p className="text-xs text-gray-600 text-center pt-2">Use the admin panel to invite additional team members.</p>
+            <p className="text-xs text-gray-600 text-center pt-2">Signed in to Sentinel</p>
           </div>
         </div>
       )}
@@ -137,60 +130,13 @@ export default function SettingsPage() {
       {activeTab === "notifications" && (
         <div className="bg-[#111827] border border-[#2D3748] rounded-xl p-6 space-y-4">
           <h3 className="text-base font-semibold text-white mb-2">Notification Preferences</h3>
-          {[
-            { label: "Slack alerts for critical incidents", enabled: true },
-            { label: "Email digest (daily summary)", enabled: false },
-            { label: "Browser push notifications", enabled: true },
-            { label: "Policy violation alerts", enabled: true },
-          ].map(({ label, enabled }) => (
-            <div key={label} className="flex items-center justify-between py-2 border-b border-[#1C2333] last:border-0">
-              <span className="text-sm text-gray-300">{label}</span>
-              <div className={cn(
-                "w-9 h-5 rounded-full transition-all relative cursor-pointer",
-                enabled ? "bg-indigo-500" : "bg-[#2D3748]"
-              )}>
-                <div className={cn(
-                  "absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all",
-                  enabled ? "left-4" : "left-0.5"
-                )} />
-              </div>
-            </div>
-          ))}
-          <p className="text-xs text-gray-600 pt-2">
-            Actual Slack/Email configuration is managed via backend environment variables.
+          <p className="text-sm text-gray-400">
+            Slack and email delivery are configured on the backend with the Slack webhook and Resend settings.
           </p>
         </div>
       )}
 
-      {/* API Keys Tab */}
-      {activeTab === "api" && (
-        <div className="bg-[#111827] border border-[#2D3748] rounded-xl p-6">
-          <h3 className="text-base font-semibold text-white mb-2">API Keys</h3>
-          <p className="text-xs text-gray-500 mb-5">
-            Use this key to authenticate SDK integrations with the Sentinel firewall ingest API.
-          </p>
-          <div className="flex items-center gap-2">
-            <code className="flex-1 px-3 py-2.5 bg-[#0A0E1A] border border-[#2D3748] rounded-lg text-xs font-mono text-gray-300 truncate">
-              {mockApiKey}
-            </code>
-            <button onClick={handleCopy}
-              className={cn(
-                "flex items-center gap-1.5 px-3 py-2.5 rounded-lg text-xs font-medium transition-all border",
-                copied
-                  ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
-                  : "bg-white/5 border-white/10 text-gray-400 hover:text-white hover:bg-white/10"
-              )}>
-              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              {copied ? "Copied!" : "Copy"}
-            </button>
-          </div>
-          <div className="mt-4 bg-yellow-500/5 border border-yellow-500/15 rounded-lg p-3">
-            <p className="text-xs text-yellow-400">
-              ⚠️ Never share your API key publicly. Rotate it immediately if compromised.
-            </p>
-          </div>
-        </div>
-      )}
+      {activeTab === "api" && <ProjectKeys />}
     </div>
   );
 }

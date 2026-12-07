@@ -1,6 +1,6 @@
 import axios from "axios";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+import { useAuthStore } from "../store/authStore";
+import { API_URL } from "../utils/constants";
 
 export const apiClient = axios.create({
   baseURL: API_URL,
@@ -10,18 +10,9 @@ export const apiClient = axios.create({
 
 // Attach JWT token to every request
 apiClient.interceptors.request.use((config) => {
-  if (typeof window !== "undefined") {
-    try {
-      const stored = localStorage.getItem("sentinel-auth");
-      if (stored) {
-        const { state } = JSON.parse(stored);
-        if (state?.token) {
-          config.headers.Authorization = `Bearer ${state.token}`;
-        }
-      }
-    } catch {
-      // ignore parse errors
-    }
+  const token = useAuthStore.getState().token;
+  if (token && config.url !== "/users/login" && config.url !== "/users/register") {
+    config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
@@ -30,9 +21,15 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && typeof window !== "undefined") {
-      localStorage.removeItem("sentinel-auth");
-      window.location.href = "/login";
+    const { token, logout } = useAuthStore.getState();
+    if (
+      error.response?.status === 401 &&
+      token &&
+      error.config?.headers?.Authorization === `Bearer ${token}` &&
+      typeof window !== "undefined"
+    ) {
+      logout();
+      window.location.replace("/login");
     }
     return Promise.reject(error);
   }

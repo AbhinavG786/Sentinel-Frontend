@@ -8,11 +8,6 @@ export interface Policy {
   updated_at: string;
 }
 
-export interface PolicyListResponse {
-  data: Policy[];
-  total: number;
-}
-
 export interface CreatePolicyDto {
   name: string;
   description?: string;
@@ -20,4 +15,4 @@ export interface CreatePolicyDto {
   allowed_domains: string[];
 }
 
-export interface UpdatePolicyDto extends Partial<CreatePolicyDto> {}
+export type UpdatePolicyDto = Partial<CreatePolicyDto>;

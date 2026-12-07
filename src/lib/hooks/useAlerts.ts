@@ -32,6 +32,9 @@ export function useAcknowledgeAlert() {
         context.previous.forEach(([key, val]) => qc.setQueryData(key, val));
       }
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ["alerts"] }),
+    onSettled: () => Promise.all([
+      qc.invalidateQueries({ queryKey: ["alerts"] }),
+      qc.invalidateQueries({ queryKey: ["stats"] }),
+    ]),
   });
 }

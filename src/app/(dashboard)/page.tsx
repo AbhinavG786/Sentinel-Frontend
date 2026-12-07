@@ -11,17 +11,17 @@ import { StatsCard } from "@/components/dashboard/StatsCard";
 import { TrendChart } from "@/components/dashboard/TrendChart";
 import { SeverityChart } from "@/components/dashboard/SeverityChart";
 import { RecentIncidents } from "@/components/dashboard/RecentIncidents";
+import { LoadError } from "@/components/common/LoadError";
 import { PageLoader } from "@/components/common/LoadingSpinner";
 import { toast } from "@/components/toaster";
 import Link from "next/link";
 
 export default function DashboardPage() {
-  const { data: stats, isLoading: statsLoading } = useStats();
+  const { data: stats, isLoading: statsLoading, isError: statsError, refetch: refetchStats } = useStats();
   const { data: incidentsData } = useIncidents({ limit: 10 });
   const { data: alertsData } = useAlerts({ acknowledged: false });
 
   useWebSocket({
-    subscriptions: ["incidents", "alerts", "policies"],
     onIncidentCreated: (data) => {
       const d = data as { source?: string; severity?: string };
       toast.warning("New Incident Detected", `Source: ${d.source ?? "unknown"} · Severity: ${d.severity ?? "?"}`);
@@ -31,13 +31,14 @@ export default function DashboardPage() {
       toast.error("Alert Created", d.message ?? "A new alert was fired");
     },
     onPolicyViolation: (data) => {
-      const d = data as { violations?: Array<{ policy_name?: string }> };
-      const name = d.violations?.[0]?.policy_name;
+      const d = data as { violations?: Array<{ policyName?: string }> };
+      const name = d.violations?.[0]?.policyName;
       toast.warning("Policy Violation", name ? `Policy: ${name}` : "A policy was violated");
     },
   });
 
   if (statsLoading) return <PageLoader />;
+  if (statsError && !stats) return <LoadError resource="dashboard stats" retry={refetchStats} />;
 
   const unacknowledgedAlerts = alertsData?.data?.filter((a) => !a.acknowledged) ?? [];
 

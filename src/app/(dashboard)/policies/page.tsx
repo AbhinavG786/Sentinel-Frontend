@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Plus, Edit2, Trash2, Shield, BookOpen, X } from "lucide-react";
 import { usePolicies, useCreatePolicy, useUpdatePolicy, useDeletePolicy } from "@/lib/hooks/usePolicies";
 import { useWebSocket } from "@/lib/hooks/useWebSocket";
+import { LoadError } from "@/components/common/LoadError";
 import { PageLoader } from "@/components/common/LoadingSpinner";
 import { EmptyState } from "@/components/common/EmptyState";
 import { toast } from "@/components/toaster";
@@ -12,7 +13,7 @@ import { cn } from "@/lib/utils";
 import type { Policy, CreatePolicyDto } from "@/lib/types/policy";
 
 export default function PoliciesPage() {
-  const { data, isLoading } = usePolicies();
+  const { data, isLoading, isError, refetch } = usePolicies();
   const createPolicy = useCreatePolicy();
   const updatePolicy = useUpdatePolicy();
   const deletePolicy = useDeletePolicy();
@@ -20,10 +21,9 @@ export default function PoliciesPage() {
   const [editingPolicy, setEditingPolicy] = useState<Policy | null>(null);
 
   useWebSocket({
-    subscriptions: ["policies"],
     onPolicyViolation: (d) => {
-      const payload = d as { violations?: Array<{ policy_name?: string }> };
-      toast.warning("Policy Violation Detected", payload.violations?.[0]?.policy_name ?? "Unknown policy");
+      const payload = d as { violations?: Array<{ policyName?: string }> };
+      toast.warning("Policy Violation Detected", payload.violations?.[0]?.policyName ?? "Unknown policy");
     },
   });
 
@@ -53,7 +53,7 @@ export default function PoliciesPage() {
     }
   };
 
-  const policies = data?.data ?? [];
+  const policies = data ?? [];
 
   return (
     <div className="space-y-5 max-w-[1200px]">
@@ -69,6 +69,8 @@ export default function PoliciesPage() {
 
       {isLoading ? (
         <PageLoader />
+      ) : isError && !data ? (
+        <LoadError resource="policies" retry={refetch} />
       ) : policies.length === 0 ? (
         <EmptyState
           icon={BookOpen}

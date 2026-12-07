@@ -12,32 +12,9 @@ export interface AuditLog {
 export interface PolicyLog {
   id: string;
   incident_id?: string;
-  traceId?: string;
-  tempId?: string;
-  violations: PolicyViolation[];
-  timestamp: string;
+  trace_id?: string | null;
+  policy_name?: string | null;
+  detected_violation?: string | null;
+  action_taken: "blocked" | "redacted" | "warned";
   created_at: string;
-}
-
-export interface PolicyViolation {
-  policy_id: string;
-  policy_name: string;
-  violation_text: string;
-  matched_keyword?: string;
-}
-
-export interface AuditLogListResponse {
-  data: AuditLog[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-}
-
-export interface PolicyLogListResponse {
-  data: PolicyLog[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
 }

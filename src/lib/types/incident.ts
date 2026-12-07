@@ -12,40 +12,31 @@ export interface AiSummary {
 
 export interface Incident {
   id: string;
-  tempId?: string;
-  traceId?: string;
-  title: string;
+  temp_id: string;
+  trace_id: string;
+  title: string | null;
   source: string;
   severity: Severity;
   status: IncidentStatus;
   ai_summary?: AiSummary | null;
-  sanitized_log?: string | null;
-  team?: string;
+  sanitized_snippet: string;
+  team_id?: string;
   assigned_to?: string;
   project_id?: string;
   created_at: string;
   updated_at: string;
 }
 
-export interface IncidentListResponse {
-  data: Incident[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-}
-
 export interface CreateIncidentDto {
   title: string;
   source: string;
   severity: Severity;
-  sanitized_log?: string;
-  team?: string;
+  description: string;
 }
 
 export interface UpdateIncidentDto {
   status?: IncidentStatus;
   title?: string;
   assigned_to?: string;
-  team?: string;
+  team_id?: string;
 }

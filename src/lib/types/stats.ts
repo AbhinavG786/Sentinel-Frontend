@@ -19,7 +19,7 @@ export interface Stats {
   };
   ai: {
     analyzedCount: number;
-    avgConfidence: number;
+    avgConfidence: number | null;
   };
   alerts: {
     total: number;

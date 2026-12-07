@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { FileText, Shield } from "lucide-react";
 import { useAuditLogs, usePolicyLogs } from "@/lib/hooks/useAuditLogs";
+import { LoadError } from "@/components/common/LoadError";
 import { PageLoader } from "@/components/common/LoadingSpinner";
 import { EmptyState } from "@/components/common/EmptyState";
 import { formatDate } from "@/lib/utils/formatters";
@@ -15,10 +16,12 @@ export default function AuditPage() {
   const [activeTab, setActiveTab] = useState<Tab>("audit");
   const [page, setPage] = useState(1);
 
-  const { data: auditData, isLoading: auditLoading } = useAuditLogs({ page, limit: 20 });
-  const { data: policyData, isLoading: policyLoading } = usePolicyLogs({ page, limit: 20 });
+  const audit = useAuditLogs({ page, limit: 20 });
+  const policies = usePolicyLogs({ page, limit: 20 });
+  const auditData = audit.data;
+  const policyData = policies.data;
 
-  const isLoading = activeTab === "audit" ? auditLoading : policyLoading;
+  const query = activeTab === "audit" ? audit : policies;
 
   return (
     <div className="space-y-5 max-w-[1200px]">
@@ -40,8 +43,10 @@ export default function AuditPage() {
         ))}
       </div>
 
-      {isLoading ? (
+      {query.isLoading ? (
         <PageLoader />
+      ) : query.isError && !query.data ? (
+        <LoadError resource={activeTab === "audit" ? "audit logs" : "policy violations"} retry={query.refetch} />
       ) : activeTab === "audit" ? (
         <>
           {!auditData?.data?.length ? (
@@ -112,27 +117,33 @@ export default function AuditPage() {
               {policyData.data.map((log) => (
                 <div key={log.id} className="bg-[#111827] border border-red-500/15 rounded-xl p-4">
                   <div className="flex items-center gap-3 mb-3">
-                    <span className="text-xs font-mono text-gray-500">{new Date(log.timestamp).toLocaleString()}</span>
+                    <span className="text-xs font-mono text-gray-500">{formatDate(log.created_at)}</span>
                     {log.incident_id && (
                       <Link href={`/incidents/${log.incident_id}`}
                         className="text-xs text-indigo-400 hover:text-indigo-300 font-mono transition-colors">
                         incident #{log.incident_id.slice(0, 8)}
                       </Link>
                     )}
-                    {log.traceId && (
-                      <span className="text-xs text-gray-600 font-mono">trace: {log.traceId.slice(0, 16)}…</span>
+                    {log.trace_id && (
+                      <span className="text-xs text-gray-600 font-mono">trace: {log.trace_id.slice(0, 16)}…</span>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {log.violations?.map((v, i) => (
-                      <div key={i} className="bg-red-500/5 border border-red-500/15 rounded-lg px-3 py-2">
-                        <p className="text-xs font-semibold text-red-400">{v.policy_name}</p>
-                        <p className="text-xs text-gray-400 mt-0.5 font-mono">{v.violation_text}</p>
-                      </div>
-                    ))}
+                    <div className="bg-red-500/5 border border-red-500/15 rounded-lg px-3 py-2">
+                      <p className="text-xs font-semibold text-red-400">{log.policy_name ?? "Policy"}</p>
+                      <p className="text-xs text-gray-400 mt-0.5 font-mono">{log.detected_violation}</p>
+                      <p className="text-xs text-gray-400 capitalize">{log.action_taken}</p>
+                    </div>
                   </div>
                 </div>
               ))}
+              {policyData.totalPages > 1 && (
+                <div className="flex items-center gap-4 text-sm text-gray-400">
+                  <button onClick={() => setPage(page - 1)} disabled={page <= 1} className="disabled:opacity-40">Previous</button>
+                  <span>Page {page} of {policyData.totalPages}</span>
+                  <button onClick={() => setPage(page + 1)} disabled={page >= policyData.totalPages} className="disabled:opacity-40">Next</button>
+                </div>
+              )}
             </div>
           )}
         </>

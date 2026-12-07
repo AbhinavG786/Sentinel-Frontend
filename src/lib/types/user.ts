@@ -4,5 +4,5 @@ export interface User {
   email: string;
   role: "admin" | "user" | "viewer";
   created_at: string;
-  updated_at: string;
+  updated_at?: string;
 }

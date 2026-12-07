@@ -1,88 +1,33 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from "react";
-import { io, Socket } from "socket.io-client";
-import { useQueryClient } from "@tanstack/react-query";
-import { useUiStore } from "../store/uiStore";
-import { SOCKET_URL } from "../utils/constants";
+import { useContext, useEffect, useEffectEvent } from "react";
+import { RealtimeEvents } from "@/components/realtime/RealtimeProvider";
 
 interface WebSocketOptions {
-  subscriptions: string[];
   onIncidentCreated?: (data: unknown) => void;
   onIncidentAnalyzed?: (data: unknown) => void;
   onAlertCreated?: (data: unknown) => void;
   onPolicyViolation?: (data: unknown) => void;
 }
 
+const handlers = {
+  "incident:created": "onIncidentCreated",
+  "incident:analyzed": "onIncidentAnalyzed",
+  "alert:created": "onAlertCreated",
+  "policy:violation": "onPolicyViolation",
+} as const;
+
 export function useWebSocket(options: WebSocketOptions) {
-  const socketRef = useRef<Socket | null>(null);
-  const qc = useQueryClient();
-  const incrementAlertCount = useUiStore((s) => s.incrementAlertCount);
-
-  const handleIncidentCreated = useCallback(
-    (data: unknown) => {
-      qc.invalidateQueries({ queryKey: ["incidents"] });
-      qc.invalidateQueries({ queryKey: ["stats"] });
-      options.onIncidentCreated?.(data);
-    },
-    [qc, options]
-  );
-
-  const handleIncidentAnalyzed = useCallback(
-    (data: unknown) => {
-      const payload = data as { incidentId?: string };
-      if (payload.incidentId) {
-        qc.invalidateQueries({ queryKey: ["incidents", payload.incidentId] });
-      }
-      options.onIncidentAnalyzed?.(data);
-    },
-    [qc, options]
-  );
-
-  const handleAlertCreated = useCallback(
-    (data: unknown) => {
-      qc.invalidateQueries({ queryKey: ["alerts"] });
-      qc.invalidateQueries({ queryKey: ["stats"] });
-      incrementAlertCount();
-      options.onAlertCreated?.(data);
-    },
-    [qc, incrementAlertCount, options]
-  );
-
-  const handlePolicyViolation = useCallback(
-    (data: unknown) => {
-      options.onPolicyViolation?.(data);
-    },
-    [options]
-  );
+  const events = useContext(RealtimeEvents);
+  const onEvent = useEffectEvent((event: Event) => {
+    options[handlers[event.type as keyof typeof handlers]]?.((event as CustomEvent<unknown>).detail);
+  });
 
   useEffect(() => {
-    const socket = io(SOCKET_URL, {
-      transports: ["websocket"],
-      reconnection: true,
-      reconnectionDelay: 1000,
-      reconnectionAttempts: 5,
-    });
-
-    socketRef.current = socket;
-
-    socket.on("connect", () => {
-      options.subscriptions.forEach((room) => {
-        socket.emit(`subscribe:${room}`);
-      });
-    });
-
-    socket.on("incident:created", handleIncidentCreated);
-    socket.on("incident:analyzed", handleIncidentAnalyzed);
-    socket.on("alert:created", handleAlertCreated);
-    socket.on("policy:violation", handlePolicyViolation);
-
-    return () => {
-      socket.disconnect();
-      socketRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return { socket: socketRef.current };
+    if (!events) return;
+    const receive = (event: Event) => onEvent(event);
+    const names = Object.keys(handlers);
+    names.forEach((name) => events.addEventListener(name, receive));
+    return () => names.forEach((name) => events.removeEventListener(name, receive));
+  }, [events]);
 }

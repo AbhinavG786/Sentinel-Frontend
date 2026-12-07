@@ -41,7 +41,7 @@ export function RecentIncidents({ incidents }: RecentIncidentsProps) {
             >
               <div className="flex-1 min-w-0">
                 <p className="text-sm text-white truncate group-hover:text-indigo-300 transition-colors">
-                  {truncate(incident.title, 55)}
+                  {truncate(incident.title ?? incident.source, 55)}
                 </p>
                 <p className="text-xs text-gray-500 mt-0.5">
                   {incident.source} &bull; {formatRelativeTime(incident.created_at)}
