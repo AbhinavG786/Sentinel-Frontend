@@ -6,6 +6,8 @@ export interface IncidentFilters {
   status?: string;
   severity?: string;
   search?: string;
+  from?: string;
+  before?: string;
   page?: number;
   limit?: number;
 }

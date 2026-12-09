@@ -5,6 +5,8 @@ import { useAuthStore } from "@/lib/store/authStore";
 import { usersApi } from "@/lib/api/users";
 import { toast } from "@/components/toaster";
 import { User, Users, Bell, Key } from "lucide-react";
+import { Teams } from "@/components/settings/Teams";
+import { browserAlerts } from "@/lib/utils/browserAlerts";
 import { ProjectKeys } from "@/components/settings/ProjectKeys";
 import { cn } from "@/lib/utils";
 
@@ -47,7 +49,7 @@ export default function SettingsPage() {
   return (
     <div className="max-w-3xl space-y-6">
       {/* Tabs */}
-      <div className="flex flex-wrap gap-1 bg-[#111827] rounded-lg p-1 border border-[#2D3748] w-fit">
+      <div className="flex flex-wrap gap-1 bg-surface rounded-lg p-1 border border-border w-fit">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -67,30 +69,30 @@ export default function SettingsPage() {
 
       {/* Profile Tab */}
       {activeTab === "profile" && (
-        <div className="bg-[#111827] border border-[#2D3748] rounded-xl p-6">
-          <h3 className="text-base font-semibold text-white mb-5">Profile Settings</h3>
+        <div className="bg-surface border border-border rounded-xl p-6">
+          <h3 className="text-base font-semibold text-text mb-5">Profile Settings</h3>
           <form onSubmit={handleSaveProfile} className="space-y-4 max-w-md">
             <div>
               <label className="block text-xs font-medium text-gray-400 mb-1.5">Full Name</label>
               <input value={name ?? user?.name ?? ""} required onChange={(e) => setName(e.target.value)}
-                className="w-full px-3 py-2.5 bg-white/5 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-indigo-500/50" />
+                className="w-full px-3 py-2.5 bg-tint/5 border border-tint/10 rounded-lg text-sm text-text focus:outline-none focus:ring-1 focus:ring-indigo-500/50" />
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-400 mb-1.5">Email Address</label>
               <input type="email" value={email ?? user?.email ?? ""} required onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3 py-2.5 bg-white/5 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-indigo-500/50" />
+                className="w-full px-3 py-2.5 bg-tint/5 border border-tint/10 rounded-lg text-sm text-text focus:outline-none focus:ring-1 focus:ring-indigo-500/50" />
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-400 mb-1.5">New Password <span className="text-gray-600">(leave blank to keep current)</span></label>
               <input type="password" minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••"
-                className="w-full px-3 py-2.5 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder-gray-600 focus:outline-none focus:ring-1 focus:ring-indigo-500/50" />
+                className="w-full px-3 py-2.5 bg-tint/5 border border-tint/10 rounded-lg text-sm text-text placeholder-gray-600 focus:outline-none focus:ring-1 focus:ring-indigo-500/50" />
             </div>
             <div className="flex items-center gap-2 pt-2">
               <div className="w-10 h-10 rounded-full gradient-primary flex items-center justify-center text-white font-bold flex-shrink-0">
                 {user?.name?.charAt(0).toUpperCase()}
               </div>
               <div>
-                <p className="text-sm font-medium text-white">{user?.name}</p>
+                <p className="text-sm font-medium text-text">{user?.name}</p>
                 <p className="text-xs text-gray-500 capitalize">{user?.role}</p>
               </div>
             </div>
@@ -102,41 +104,46 @@ export default function SettingsPage() {
         </div>
       )}
 
-      {/* Team Tab */}
-      {activeTab === "team" && (
-        <div className="bg-[#111827] border border-[#2D3748] rounded-xl p-6">
-          <h3 className="text-base font-semibold text-white mb-5">Team Account</h3>
-          <div className="space-y-3">
-            {[user].filter(Boolean).map((member) => (
-              <div key={member!.id} className="flex items-center gap-3 p-3 rounded-lg bg-white/3 border border-white/5">
-                <div className="w-9 h-9 rounded-full gradient-primary flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
-                  {member!.name.charAt(0).toUpperCase()}
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-white">{member!.name}</p>
-                  <p className="text-xs text-gray-500">{member!.email}</p>
-                </div>
-                <span className="px-2 py-0.5 rounded-md text-xs bg-indigo-500/10 text-indigo-400 border border-indigo-500/15 capitalize">
-                  {member!.role}
-                </span>
-              </div>
-            ))}
-            <p className="text-xs text-gray-600 text-center pt-2">Signed in to Sentinel</p>
-          </div>
-        </div>
-      )}
+      {activeTab === "team" && user && <Teams key={user.id} userId={user.id} admin={user.role === "admin"} />}
 
       {/* Notifications Tab */}
       {activeTab === "notifications" && (
-        <div className="bg-[#111827] border border-[#2D3748] rounded-xl p-6 space-y-4">
-          <h3 className="text-base font-semibold text-white mb-2">Notification Preferences</h3>
-          <p className="text-sm text-gray-400">
-            Slack and email delivery are configured on the backend with the Slack webhook and Resend settings.
-          </p>
-        </div>
+        <NotificationSettings />
       )}
 
       {activeTab === "api" && <ProjectKeys />}
     </div>
+  );
+}
+
+function NotificationSettings() {
+  const [enabled, setEnabled] = useState(() => browserAlerts.enabled());
+  const [saving, setSaving] = useState(false);
+
+  async function toggle() {
+    setSaving(true);
+    try {
+      const next = await browserAlerts.setEnabled(!enabled);
+      if (!enabled && !next) toast.error("Browser notification permission is unavailable or denied");
+      setEnabled(next);
+    } catch {
+      toast.error("Could not update browser notifications");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="space-y-4 rounded-xl border border-border bg-surface p-6">
+      <h3 className="text-base font-semibold text-text">Notifications</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-text">Browser alerts</p>
+        <button type="button" disabled={saving} aria-pressed={enabled} onClick={() => void toggle()}
+          className="rounded-lg border border-border px-3 py-2 text-sm text-text hover:bg-surface2 disabled:opacity-50">
+          {enabled ? "Turn off" : "Turn on"}
+        </button>
+      </div>
+      <p className="text-sm text-text-secondary">Slack and email delivery use the backend webhook and Resend settings.</p>
+    </section>
   );
 }

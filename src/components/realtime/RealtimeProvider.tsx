@@ -6,6 +6,7 @@ import { io } from "socket.io-client";
 import { useAuthStore } from "@/lib/store/authStore";
 import { useUiStore } from "@/lib/store/uiStore";
 import { SOCKET_URL } from "@/lib/utils/constants";
+import { browserAlerts } from "@/lib/utils/browserAlerts";
 import type { AiSummary, Incident } from "@/lib/types/incident";
 
 export const RealtimeEvents = createContext<EventTarget | null>(null);
@@ -14,7 +15,6 @@ const rooms = ["incidents", "alerts", "policies"];
 export function RealtimeProvider({ children }: { children: ReactNode }) {
   const token = useAuthStore((state) => state.token);
   const setConnected = useUiStore((state) => state.setRealtimeConnected);
-  const incrementAlertCount = useUiStore((state) => state.incrementAlertCount);
   const queryClient = useQueryClient();
   const [events] = useState(() => new EventTarget());
 
@@ -56,7 +56,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     socket.on("alert:created", (payload) => {
       refresh("alerts");
       refresh("stats");
-      incrementAlertCount();
+      browserAlerts.notify(typeof payload?.message === "string" ? payload.message : "A new alert was created.");
       notify("alert:created", payload);
     });
     socket.on("policy:violation", (payload) => {
@@ -70,7 +70,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       socket.disconnect();
       setConnected(false);
     };
-  }, [token, events, queryClient, setConnected, incrementAlertCount]);
+  }, [token, events, queryClient, setConnected]);
 
   return <RealtimeEvents.Provider value={events}>{children}</RealtimeEvents.Provider>;
 }

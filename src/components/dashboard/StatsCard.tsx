@@ -52,7 +52,7 @@ export function StatsCard({
   return (
     <div
       className={cn(
-        "rounded-xl border p-5 bg-[#111827] transition-all duration-200 hover:bg-[#1C2333]",
+        "rounded-xl border p-5 bg-surface transition-all duration-200 hover:bg-surface2",
         colors.border,
         glow && color === "danger" && "glow-danger",
         glow && color === "primary" && "glow-primary"
@@ -61,11 +61,14 @@ export function StatsCard({
       <div className="flex items-start justify-between">
         <div className="flex-1 min-w-0">
           <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{title}</p>
-          <p className="mt-2 text-3xl font-bold text-white animate-count-up">
+          <p className="mt-2 text-3xl font-bold text-text animate-count-up">
             {prefix}{displayValue.toLocaleString()}{isPercentage ? "%" : ""}{suffix}
           </p>
           {description && (
             <p className="mt-1 text-xs text-gray-500">{description}</p>
+          )}
+          {isPercentage && !description && (
+            <progress aria-label={title} max={100} value={displayValue} className="mt-2 h-1 w-full accent-emerald-500" />
           )}
         </div>
         <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0", colors.bg)}>

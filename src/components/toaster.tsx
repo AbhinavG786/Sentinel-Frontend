@@ -62,13 +62,13 @@ export function Toaster() {
           key={t.id}
           className={cn(
             "pointer-events-auto flex items-start gap-3 rounded-lg border px-4 py-3 shadow-xl animate-slide-in-right",
-            "bg-[#111827]/95 backdrop-blur-sm min-w-[300px] max-w-[380px]",
+            "bg-surface/95 backdrop-blur-sm min-w-[300px] max-w-[380px]",
             borderColors[t.type]
           )}
         >
           <div className="mt-0.5 flex-shrink-0">{icons[t.type]}</div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-white">{t.title}</p>
+            <p className="text-sm font-medium text-text">{t.title}</p>
             {t.message && (
               <p className="text-xs text-gray-400 mt-0.5 truncate">{t.message}</p>
             )}

@@ -40,13 +40,14 @@ export default function DashboardPage() {
   if (statsLoading) return <PageLoader />;
   if (statsError && !stats) return <LoadError resource="dashboard stats" retry={refetchStats} />;
 
-  const unacknowledgedAlerts = alertsData?.data?.filter((a) => !a.acknowledged) ?? [];
+  const unacknowledgedAlerts = alertsData?.total ?? 0;
+  const delta = stats?.incidents.dailyDelta;
 
   return (
     <div className="space-y-6 max-w-[1400px]">
 
       {/* Active alerts banner */}
-      {unacknowledgedAlerts.length > 0 && (
+      {unacknowledgedAlerts > 0 && (
         <div className="flex items-center justify-between gap-4 bg-red-500/10 border border-red-500/20 rounded-xl px-5 py-3 animate-slide-in-top">
           <div className="flex items-center gap-3">
             <div className="relative flex-shrink-0">
@@ -54,7 +55,7 @@ export default function DashboardPage() {
               <span className="absolute inset-0 rounded-full bg-red-500 animate-ping opacity-50" />
             </div>
             <p className="text-sm font-medium text-red-300">
-              {unacknowledgedAlerts.length} unacknowledged alert{unacknowledgedAlerts.length !== 1 ? "s" : ""} require your attention
+              {unacknowledgedAlerts} unacknowledged alert{unacknowledgedAlerts !== 1 ? "s" : ""} require your attention
             </p>
           </div>
           <Link
@@ -73,6 +74,7 @@ export default function DashboardPage() {
           value={stats?.incidents.total ?? 0}
           icon={Activity}
           color="primary"
+          description={delta !== undefined ? `${delta > 0 ? "+" : ""}${delta} vs yesterday (UTC)` : undefined}
         />
         <StatsCard
           title="Open"
@@ -90,9 +92,9 @@ export default function DashboardPage() {
         />
         <StatsCard
           title="Unacked Alerts"
-          value={stats?.alerts.unacknowledged ?? 0}
+          value={unacknowledgedAlerts}
           icon={Bell}
-          color={(stats?.alerts.unacknowledged ?? 0) > 0 ? "danger" : "default"}
+          color={unacknowledgedAlerts > 0 ? "danger" : "default"}
         />
         <StatsCard
           title="Avg AI Confidence"
@@ -100,6 +102,7 @@ export default function DashboardPage() {
           icon={Brain}
           color="success"
           isPercentage
+          description={stats?.ai.avgConfidence == null ? "Awaiting analysis" : undefined}
         />
       </div>
 

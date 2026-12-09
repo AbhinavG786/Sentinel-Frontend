@@ -10,6 +10,7 @@ export interface Stats {
     inProgress: number;
     resolved: number;
     closed: number;
+    dailyDelta?: number;
   };
   severity: {
     critical: number;

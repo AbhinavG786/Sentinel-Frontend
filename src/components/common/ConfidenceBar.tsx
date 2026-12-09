@@ -10,7 +10,7 @@ interface ConfidenceBarProps {
 export function ConfidenceBar({ confidence, showLabel = true, className }: ConfidenceBarProps) {
   return (
     <div className={cn("flex items-center gap-2", className)}>
-      <div className="flex-1 h-1.5 bg-white/10 rounded-full overflow-hidden">
+      <div className="flex-1 h-1.5 bg-tint/10 rounded-full overflow-hidden">
         <div
           className={cn("h-full rounded-full transition-all duration-700", confidenceColor(confidence))}
           style={{ width: `${Math.round(confidence * 100)}%` }}

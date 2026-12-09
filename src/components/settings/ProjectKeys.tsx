@@ -60,11 +60,11 @@ export function ProjectKeys() {
     }
   }
 
-  const button = "px-3 py-2 rounded-lg border border-white/10 text-sm text-gray-300 hover:bg-white/5 disabled:opacity-50";
+  const button = "px-3 py-2 rounded-lg border border-tint/10 text-sm text-gray-300 hover:bg-tint/5 disabled:opacity-50";
 
   return (
-    <section className="bg-[#111827] border border-[#2D3748] rounded-xl p-6 space-y-4">
-      <h3 className="text-base font-semibold text-white">Project API Keys</h3>
+    <section className="bg-surface border border-border rounded-xl p-6 space-y-4">
+      <h3 className="text-base font-semibold text-text">Project API Keys</h3>
       <p className="text-sm text-gray-400">
         Configure the SDK on your server using a project key and the gateway endpoint <code>{API_URL}</code>.
       </p>
@@ -73,7 +73,7 @@ export function ProjectKeys() {
         <label className="flex-1 min-w-40 text-xs text-gray-400">
           Project name
           <input value={name} onChange={(event) => setName(event.target.value)} required maxLength={255}
-            className="mt-1 block w-full px-3 py-2 rounded-lg border border-white/10 bg-white/5 text-sm text-white" />
+            className="mt-1 block w-full px-3 py-2 rounded-lg border border-tint/10 bg-tint/5 text-sm text-text" />
         </label>
         <button type="submit" disabled={busy || !userId || !name.trim()} className={button}>
           {create.isPending ? "Creating…" : "Create project"}
@@ -89,10 +89,10 @@ export function ProjectKeys() {
       )}
       {projects.isSuccess && projects.data.length === 0 && <p className="text-sm text-gray-400">Create your first project to get an API key.</p>}
       {projects.data?.map((project) => (
-        <div key={project.id} className="rounded-lg border border-[#2D3748] p-3 space-y-2">
+        <div key={project.id} className="rounded-lg border border-border p-3 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex-1 min-w-32">
-              <p className="text-sm font-medium text-white break-all">{project.name}</p>
+              <p className="text-sm font-medium text-text break-all">{project.name}</p>
               <code className="text-xs text-gray-400">••••{project.api_key.slice(-6)}</code>
             </div>
             <button type="button" disabled={busy || projects.isError} onClick={() => void copyKey(project.api_key)} className={button}>Copy key</button>

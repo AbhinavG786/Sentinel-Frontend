@@ -1,24 +1,63 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: dark;
+  --sentinel-bg: #0a0e1a;
+  --sentinel-surface: #111827;
+  --sentinel-surface2: #1c2333;
+  --sentinel-border: #2d3748;
+  --sentinel-text: #f9fafb;
+  --sentinel-muted: #9ca3af;
+  --sentinel-subtle: #6b7280;
+  --sentinel-tint: 255 255 255;
+}
+
+.light {
+  color-scheme: light;
+  --sentinel-bg: #f4f6fb;
+  --sentinel-surface: #ffffff;
+  --sentinel-surface2: #ebeff7;
+  --sentinel-border: #cbd5e1;
+  --sentinel-text: #111827;
+  --sentinel-muted: #475569;
+  --sentinel-subtle: #475569;
+  --sentinel-tint: 15 23 42;
+  --color-gray-200: #1e293b;
+  --color-gray-300: #334155;
+  --color-gray-400: #475569;
+  --color-gray-500: #526278;
+  --color-gray-600: #526278;
+  --color-indigo-300: #3730a3;
+  --color-indigo-400: #4338ca;
+  --color-red-400: #b91c1c;
+  --color-red-300: #991b1b;
+  --color-orange-400: #9a3412;
+  --color-yellow-400: #854d0e;
+  --color-emerald-400: #047857;
+  --color-blue-400: #1d4ed8;
+}
 
 @theme inline {
   --font-sans: "Inter", sans-serif;
   --font-mono: "JetBrains Mono", monospace;
 
   /* Sentinel Color Palette */
-  --color-bg:        #0A0E1A;
-  --color-surface:   #111827;
-  --color-surface2:  #1C2333;
-  --color-border:    #2D3748;
+  --color-bg:        var(--sentinel-bg);
+  --color-surface:   var(--sentinel-surface);
+  --color-surface2:  var(--sentinel-surface2);
+  --color-border:    var(--sentinel-border);
+  --color-tint:      rgb(var(--sentinel-tint));
   --color-primary:   #6366F1;
   --color-primary-glow: rgba(99, 102, 241, 0.15);
   --color-success:   #10B981;
   --color-warning:   #F59E0B;
   --color-danger:    #EF4444;
   --color-danger-glow: rgba(239, 68, 68, 0.1);
-  --color-text:      #F9FAFB;
-  --color-text-secondary: #9CA3AF;
-  --color-text-muted: #6B7280;
+  --color-text:      var(--sentinel-text);
+  --color-text-secondary: var(--sentinel-muted);
+  --color-text-muted: var(--sentinel-subtle);
 
   /* Severity */
   --color-critical:  #EF4444;
@@ -26,8 +65,6 @@
   --color-medium:    #EAB308;
   --color-low:       #60A5FA;
 
-  --background: #0A0E1A;
-  --foreground: #F9FAFB;
 }
 
 *, *::before, *::after {
@@ -39,8 +76,8 @@ html {
 }
 
 body {
-  background: #0A0E1A;
-  color: #F9FAFB;
+  background: var(--sentinel-bg);
+  color: var(--sentinel-text);
   font-family: "Inter", sans-serif;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
@@ -49,16 +86,16 @@ body {
 
 /* Scrollbar */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #111827; }
-::-webkit-scrollbar-thumb { background: #2D3748; border-radius: 3px; }
+::-webkit-scrollbar-track { background: var(--sentinel-surface); }
+::-webkit-scrollbar-thumb { background: var(--sentinel-border); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: #4B5563; }
 
 /* Custom utilities */
 .glass {
-  background: rgba(17, 24, 39, 0.7);
+  background: color-mix(in srgb, var(--sentinel-surface) 70%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(45, 55, 72, 0.5);
+  border: 1px solid color-mix(in srgb, var(--sentinel-border) 50%, transparent);
 }
 
 .glow-primary {
@@ -80,7 +117,7 @@ body {
 .gradient-bg {
   background: radial-gradient(ellipse at top, rgba(99,102,241,0.08) 0%, transparent 60%),
               radial-gradient(ellipse at bottom right, rgba(139,92,246,0.05) 0%, transparent 50%),
-              #0A0E1A;
+              var(--sentinel-bg);
 }
 
 /* Pulse animation for critical alerts */
@@ -107,5 +144,9 @@ body {
 .animate-slide-in-top { animation: slide-in-top 0.3s ease-out; }
 .animate-slide-in-right { animation: slide-in-right 0.4s ease-out; }
 .animate-count-up { animation: count-up 0.5s ease-out forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-slide-in-top, .animate-slide-in-right, .animate-count-up { animation: none; }
+}
 
 .font-mono { font-family: "JetBrains Mono", monospace; }

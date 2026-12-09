@@ -15,6 +15,7 @@ import { SeverityBadge } from "@/components/common/SeverityBadge";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { ConfidenceBar } from "@/components/common/ConfidenceBar";
 import { LoadError } from "@/components/common/LoadError";
+import { RelatedAlerts } from "@/components/common/RelatedAlerts";
 import { PageLoader } from "@/components/common/LoadingSpinner";
 import { toast } from "@/components/toaster";
 import { formatDate, formatRelativeTime, confidenceColor, formatConfidence } from "@/lib/utils/formatters";
@@ -46,6 +47,7 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
   const updateIncident = useUpdateIncident(id);
   const deleteIncident = useDeleteIncident();
   const [statusOpen, setStatusOpen] = useState(false);
+  const [editTitle, setEditTitle] = useState<string | null>(null);
   const [aiAnimated, setAiAnimated] = useState(false);
 
   useWebSocket({
@@ -102,10 +104,10 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
       </Link>
 
       {/* Header card */}
-      <div className="bg-[#111827] border border-[#2D3748] rounded-xl p-5">
+      <div className="bg-surface border border-border rounded-xl p-5">
         <div className="flex flex-wrap items-start gap-4">
           <div className="flex-1 min-w-0">
-            <h2 className="text-xl font-bold text-white leading-snug">{incident.title ?? incident.source}</h2>
+            <h2 className="text-xl font-bold text-text leading-snug">{incident.title ?? incident.source}</h2>
             <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-gray-500">
               <span>Source: <span className="text-gray-300">{incident.source}</span></span>
               <span>·</span>
@@ -118,26 +120,26 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
               )}
             </div>
           </div>
-          <div className="flex items-center gap-3 flex-shrink-0">
+            <div className="flex flex-wrap items-center gap-2">
             <SeverityBadge severity={incident.severity} />
 
             {/* Status dropdown */}
             <div className="relative">
               <button
                 onClick={() => setStatusOpen((o) => !o)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#2D3748] text-sm text-gray-300 hover:bg-white/5 transition-all"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-sm text-gray-300 hover:bg-tint/5 transition-all"
               >
                 <StatusBadge status={incident.status} />
                 <ChevronDown className="w-3 h-3 text-gray-500" />
               </button>
               {statusOpen && (
-                <div className="absolute top-full mt-1 right-0 bg-[#1C2333] border border-[#2D3748] rounded-lg shadow-xl z-20 min-w-[140px] py-1 animate-slide-in-top">
+                <div className="absolute top-full mt-1 right-0 bg-surface2 border border-border rounded-lg shadow-xl z-20 min-w-[140px] py-1 animate-slide-in-top">
                   {STATUS_OPTS.map((s) => (
                     <button
                       key={s}
                       onClick={() => handleStatusChange(s)}
                       className={cn(
-                        "w-full text-left px-3 py-2 text-xs hover:bg-white/5 transition-colors",
+                        "w-full text-left px-3 py-2 text-xs hover:bg-tint/5 transition-colors",
                         incident.status === s ? "text-indigo-400" : "text-gray-300"
                       )}
                     >
@@ -148,6 +150,10 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
               )}
             </div>
 
+            <button type="button" onClick={() => setEditTitle(incident.title ?? incident.source)}
+              className="rounded-lg border border-border px-3 py-1.5 text-xs text-text-secondary hover:text-text">
+              Edit title
+            </button>
             <button onClick={handleDelete}
               className="px-3 py-1.5 text-xs rounded-lg border border-red-500/20 text-red-400 hover:bg-red-500/10 transition-all">
               Delete
@@ -156,23 +162,45 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
         </div>
       </div>
 
+      {editTitle !== null && (
+        <form className="flex flex-wrap items-end gap-2 rounded-xl border border-border bg-surface p-4"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (!editTitle.trim()) return;
+            try {
+              await updateIncident.mutateAsync({ title: editTitle.trim() });
+              setEditTitle(null);
+              toast.success("Incident updated");
+            } catch {
+              toast.error("Could not update incident");
+            }
+          }}>
+          <label className="min-w-40 flex-1 text-xs text-text-secondary">
+            Incident title
+            <input autoFocus required maxLength={255} value={editTitle} onChange={(event) => setEditTitle(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-border bg-surface2 px-2 py-1.5 text-sm text-text" />
+          </label>
+          <button type="submit" disabled={updateIncident.isPending} className="rounded-lg bg-primary px-3 py-2 text-sm text-text disabled:opacity-50">Save</button>
+          <button type="button" onClick={() => setEditTitle(null)} className="rounded-lg border border-border px-3 py-2 text-sm text-text-secondary">Cancel</button>
+        </form>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Left column */}
         <div className="lg:col-span-2 space-y-4">
           {/* AI Analysis */}
           <div className={cn(
-            "bg-[#111827] border rounded-xl p-5 transition-all duration-500",
+            "bg-surface border rounded-xl p-5 transition-all duration-500",
             incident.ai_summary
-              ? aiAnimated ? "border-indigo-500/50 glow-primary" : "border-[#2D3748]"
-              : "border-dashed border-[#2D3748]"
+              ? aiAnimated ? "border-indigo-500/50 glow-primary" : "border-border"
+              : "border-dashed border-border"
           )}>
             <div className="flex items-center gap-2 mb-4">
               <div className="w-7 h-7 rounded-lg bg-indigo-500/15 flex items-center justify-center">
                 <Brain className="w-3.5 h-3.5 text-indigo-400" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-white">AI Analysis</h3>
-                <p className="text-[10px] text-gray-500">Powered by Gemini 2.5 Flash</p>
+                <h3 className="text-sm font-semibold text-text">AI Analysis</h3>
+                <p className="text-[10px] text-gray-500">Powered by Gemini</p>
               </div>
               {incident.ai_summary && (
                 <div className="ml-auto flex items-center gap-2">
@@ -213,12 +241,12 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
 
           {/* Log viewer */}
           {incident.sanitized_snippet && (
-            <div className="bg-[#111827] border border-[#2D3748] rounded-xl p-5">
+            <div className="bg-surface border border-border rounded-xl p-5">
               <div className="flex items-center gap-2 mb-3">
                 <FileText className="w-4 h-4 text-gray-400" />
-                <h3 className="text-sm font-semibold text-white">Sanitized Log</h3>
+                <h3 className="text-sm font-semibold text-text">Sanitized Log</h3>
               </div>
-              <pre className="bg-[#0A0E1A] rounded-lg p-4 text-xs font-mono text-gray-300 overflow-x-auto leading-relaxed whitespace-pre-wrap border border-[#2D3748]">
+              <pre className="bg-bg rounded-lg p-4 text-xs font-mono text-gray-300 overflow-x-auto leading-relaxed whitespace-pre-wrap border border-border">
                 {highlightRedacted(incident.sanitized_snippet)}
               </pre>
             </div>
@@ -226,22 +254,22 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
 
           {/* Audit timeline */}
           {auditLogs.length > 0 && (
-            <div className="bg-[#111827] border border-[#2D3748] rounded-xl p-5">
+            <div className="bg-surface border border-border rounded-xl p-5">
               <div className="flex items-center gap-2 mb-4">
                 <Clock className="w-4 h-4 text-gray-400" />
-                <h3 className="text-sm font-semibold text-white">Audit Timeline</h3>
+                <h3 className="text-sm font-semibold text-text">Audit Timeline</h3>
               </div>
               <div className="relative pl-4">
-                <div className="absolute left-0 top-0 bottom-0 w-px bg-[#2D3748]" />
+                <div className="absolute left-0 top-0 bottom-0 w-px bg-border" />
                 <div className="space-y-4">
                   {auditLogs.map((log) => (
                     <div key={log.id} className="relative">
-                      <div className="absolute -left-[17px] top-1 w-2 h-2 rounded-full bg-indigo-500 border-2 border-[#111827]" />
+                      <div className="absolute -left-[17px] top-1 w-2 h-2 rounded-full bg-indigo-500 border-2 border-surface" />
                       <div className="flex items-start gap-3">
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-white font-medium">{log.action.replace(/_/g, " ")}</p>
-                          {log.user && (
-                            <p className="text-xs text-gray-500 mt-0.5">by {log.user.name}</p>
+                          <p className="text-sm text-text font-medium">{log.action.replace(/_/g, " ")}</p>
+                          {log.user_name && (
+                            <p className="text-xs text-gray-500 mt-0.5">by {log.user_name}</p>
                           )}
                         </div>
                         <span className="text-xs text-gray-600 flex-shrink-0">{formatRelativeTime(log.created_at)}</span>
@@ -257,12 +285,13 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
         {/* Right column */}
         <div className="space-y-4">
           {/* Metadata */}
-          <div className="bg-[#111827] border border-[#2D3748] rounded-xl p-5">
-            <h3 className="text-sm font-semibold text-white mb-3">Metadata</h3>
+          <div className="bg-surface border border-border rounded-xl p-5">
+            <h3 className="text-sm font-semibold text-text mb-3">Metadata</h3>
             <dl className="space-y-2.5 text-xs">
               {[
                 ["ID", incident.id],
                 ["Trace ID", incident.trace_id],
+                ["Temporary ID", incident.temp_id],
                 ["Team", incident.team_id ?? "—"],
                 ["Assigned to", incident.assigned_to ?? "—"],
                 ["Updated", formatRelativeTime(incident.updated_at)],
@@ -277,10 +306,10 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
 
           {/* Policy violations */}
           {policyLogs.length > 0 && (
-            <div className="bg-[#111827] border border-red-500/15 rounded-xl p-5">
+            <div className="bg-surface border border-red-500/15 rounded-xl p-5">
               <div className="flex items-center gap-2 mb-3">
                 <Shield className="w-4 h-4 text-red-400" />
-                <h3 className="text-sm font-semibold text-white">Policy Violations</h3>
+                <h3 className="text-sm font-semibold text-text">Policy Violations</h3>
                 <span className="ml-auto text-xs font-bold text-red-400 bg-red-500/10 px-1.5 py-0.5 rounded-md">{policyLogs.length}</span>
               </div>
               <div className="space-y-2">
@@ -295,12 +324,14 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
             </div>
           )}
 
+          <RelatedAlerts key={id} incidentId={id} />
+
           {/* No AI yet summary */}
           {!incident.ai_summary && (
-            <div className="bg-[#111827] border border-[#2D3748] rounded-xl p-5">
+            <div className="bg-surface border border-border rounded-xl p-5">
               <div className="flex items-center gap-2 mb-2">
                 <AlertTriangle className="w-4 h-4 text-yellow-400" />
-                <h3 className="text-sm font-semibold text-white">Analysis Pending</h3>
+                <h3 className="text-sm font-semibold text-text">Analysis Pending</h3>
               </div>
               <p className="text-xs text-gray-500">The AI is processing this incident. The analysis card will update automatically when complete.</p>
             </div>

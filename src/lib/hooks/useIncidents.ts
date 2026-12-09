@@ -35,6 +35,7 @@ export function useUpdateIncident(id: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["incidents", id] });
       qc.invalidateQueries({ queryKey: ["incidents"] });
+      qc.invalidateQueries({ queryKey: ["audit-logs"] });
     },
   });
 }

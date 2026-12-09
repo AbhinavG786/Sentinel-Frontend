@@ -51,7 +51,7 @@ export default function AlertsPage() {
         <select
           value={severityFilter}
           onChange={(e) => { setSeverityFilter(e.target.value); setPage(1); }}
-          className="px-3 py-2 bg-[#111827] border border-[#2D3748] rounded-lg text-sm text-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-500/50"
+          className="px-3 py-2 bg-surface border border-border rounded-lg text-sm text-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-500/50"
         >
           <option value="">All severities</option>
           {["critical", "high", "medium", "low"].map((s) => (
@@ -62,7 +62,7 @@ export default function AlertsPage() {
         <select
           value={ackFilter}
           onChange={(e) => { setAckFilter(e.target.value as "" | "true" | "false"); setPage(1); }}
-          className="px-3 py-2 bg-[#111827] border border-[#2D3748] rounded-lg text-sm text-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-500/50"
+          className="px-3 py-2 bg-surface border border-border rounded-lg text-sm text-gray-300 focus:outline-none focus:ring-1 focus:ring-indigo-500/50"
         >
           <option value="">All alerts</option>
           <option value="false">Unacknowledged</option>
@@ -87,9 +87,9 @@ export default function AlertsPage() {
               <div
                 key={alert.id}
                 className={cn(
-                  "bg-[#111827] border rounded-xl p-4 transition-all duration-300 animate-slide-in-top",
+                  "bg-surface border rounded-xl p-4 transition-all duration-300 animate-slide-in-top",
                   alert.acknowledged
-                    ? "border-[#2D3748] opacity-60"
+                    ? "border-border opacity-60"
                     : "border-red-500/25 hover:border-red-500/40"
                 )}
               >
@@ -144,11 +144,11 @@ export default function AlertsPage() {
               <p className="text-xs text-gray-500">Page {page} of {data.totalPages}</p>
               <div className="flex gap-2">
                 <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}
-                  className="px-3 py-1.5 text-xs rounded-lg border border-[#2D3748] text-gray-400 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-all">
+                  className="px-3 py-1.5 text-xs rounded-lg border border-border text-gray-400 hover:text-text disabled:opacity-40 disabled:cursor-not-allowed transition-all">
                   Previous
                 </button>
                 <button onClick={() => setPage((p) => Math.min(data.totalPages, p + 1))} disabled={page === data.totalPages}
-                  className="px-3 py-1.5 text-xs rounded-lg border border-[#2D3748] text-gray-400 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-all">
+                  className="px-3 py-1.5 text-xs rounded-lg border border-border text-gray-400 hover:text-text disabled:opacity-40 disabled:cursor-not-allowed transition-all">
                   Next
                 </button>
               </div>

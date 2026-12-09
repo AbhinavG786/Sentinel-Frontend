@@ -12,8 +12,14 @@ export function LoadingSpinner({ className, size = "md" }: { className?: string;
 
 export function PageLoader() {
   return (
-    <div className="flex items-center justify-center h-64">
-      <LoadingSpinner size="lg" />
+    <div role="status" className="space-y-3 p-5">
+      <span className="sr-only">Loading…</span>
+      <div aria-hidden="true" className="space-y-3 motion-safe:animate-pulse">
+        <div className="h-4 w-32 rounded bg-surface2" />
+        <div className="h-12 rounded-lg bg-surface2" />
+        <div className="h-12 rounded-lg bg-surface2" />
+        <div className="h-12 rounded-lg bg-surface2" />
+      </div>
     </div>
   );
 }

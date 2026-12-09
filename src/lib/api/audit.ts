@@ -5,6 +5,8 @@ import { flattenPage, type Paginated } from "./pagination";
 export interface AuditFilters {
   entity_type?: string;
   action?: string;
+  from?: string;
+  before?: string;
   page?: number;
   limit?: number;
 }

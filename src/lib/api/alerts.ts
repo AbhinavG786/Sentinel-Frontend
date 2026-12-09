@@ -5,6 +5,7 @@ import { flattenPage, type Paginated } from "./pagination";
 export interface AlertFilters {
   severity?: string;
   acknowledged?: boolean;
+  incident_id?: string;
   page?: number;
   limit?: number;
 }

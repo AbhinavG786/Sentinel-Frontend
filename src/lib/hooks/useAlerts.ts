@@ -10,6 +10,10 @@ export function useAlerts(filters: AlertFilters = {}) {
   });
 }
 
+export function useUnacknowledgedAlertCount() {
+  return useAlerts({ acknowledged: false }).data?.total ?? 0;
+}
+
 export function useAcknowledgeAlert() {
   const qc = useQueryClient();
   return useMutation({

@@ -4,6 +4,7 @@ export interface AuditLog {
   entity_type: string;
   entity_id: string;
   user_id?: string;
+  user_name?: string | null;
   user?: { id: string; name: string; email: string };
   details?: Record<string, unknown>;
   created_at: string;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { z } from "zod";
 import { Plus, Edit2, Trash2, Shield, BookOpen, X } from "lucide-react";
 import { usePolicies, useCreatePolicy, useUpdatePolicy, useDeletePolicy } from "@/lib/hooks/usePolicies";
 import { useWebSocket } from "@/lib/hooks/useWebSocket";
@@ -11,6 +12,13 @@ import { toast } from "@/components/toaster";
 import { formatRelativeTime } from "@/lib/utils/formatters";
 import { cn } from "@/lib/utils";
 import type { Policy, CreatePolicyDto } from "@/lib/types/policy";
+
+const policyForm = z.object({
+  name: z.string().trim().min(1, "Enter a policy name").max(255, "Use at most 255 characters for the name"),
+  description: z.string(),
+  blocked_keywords: z.array(z.string().trim().min(1)),
+  allowed_domains: z.array(z.string().trim().min(1)),
+});
 
 export default function PoliciesPage() {
   const { data, isLoading, isError, refetch } = usePolicies();
@@ -86,21 +94,21 @@ export default function PoliciesPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {policies.map((policy) => (
-            <div key={policy.id} className="bg-[#111827] border border-[#2D3748] rounded-xl p-5 hover:border-indigo-500/20 transition-all group">
+            <div key={policy.id} className="bg-surface border border-border rounded-xl p-5 hover:border-indigo-500/20 transition-all group">
               <div className="flex items-start justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center flex-shrink-0">
                     <Shield className="w-4 h-4 text-indigo-400" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-white">{policy.name}</h3>
+                    <h3 className="text-sm font-semibold text-text">{policy.name}</h3>
                     <p className="text-[10px] text-gray-600">{formatRelativeTime(policy.created_at)}</p>
                   </div>
                 </div>
                 <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
                     onClick={() => { setEditingPolicy(policy); setShowModal(true); }}
-                    className="p-1.5 rounded-md text-gray-500 hover:text-white hover:bg-white/10 transition-all"
+                    className="p-1.5 rounded-md text-gray-500 hover:text-text hover:bg-tint/10 transition-all"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
                   </button>
@@ -170,6 +178,11 @@ export default function PoliciesPage() {
   );
 }
 
+function includeChip(values: string[], input: string) {
+  const value = input.trim();
+  return value && !values.includes(value) ? [...values, value] : values;
+}
+
 function PolicyModal({
   policy,
   onClose,
@@ -193,34 +206,42 @@ function PolicyModal({
     list: string[],
     setList: (v: string[]) => void
   ) => {
-    const val = input.trim();
-    if (val && !list.includes(val)) setList([...list, val]);
+    setList(includeChip(list, input));
     setInput("");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name) return;
+    const parsed = policyForm.safeParse({
+      name,
+      description,
+      blocked_keywords: includeChip(blocked, blockedInput),
+      allowed_domains: includeChip(domains, domainInput),
+    });
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0]?.message ?? "Check the policy fields");
+      return;
+    }
     setLoading(true);
-    await onSave({ name, description, blocked_keywords: blocked, allowed_domains: domains }, policy?.id);
+    await onSave(parsed.data, policy?.id);
     setLoading(false);
   };
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-[#111827] border border-[#2D3748] rounded-2xl w-full max-w-lg p-6 animate-slide-in-top max-h-[90vh] overflow-y-auto">
-        <h3 className="text-lg font-semibold text-white mb-5">{policy ? "Edit Policy" : "Create Policy"}</h3>
+      <div className="bg-surface border border-border rounded-2xl w-full max-w-lg p-6 animate-slide-in-top max-h-[90vh] overflow-y-auto">
+        <h3 className="text-lg font-semibold text-text mb-5">{policy ? "Edit Policy" : "Create Policy"}</h3>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-gray-400 mb-1">Policy Name *</label>
-            <input value={name} onChange={(e) => setName(e.target.value)} required
-              className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-indigo-500/50 placeholder-gray-600"
+            <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={255}
+              className="w-full px-3 py-2 bg-tint/5 border border-tint/10 rounded-lg text-sm text-text focus:outline-none focus:ring-1 focus:ring-indigo-500/50 placeholder-gray-600"
               placeholder="e.g. PII Data Protection" />
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-400 mb-1">Description</label>
             <input value={description} onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-indigo-500/50 placeholder-gray-600"
+              className="w-full px-3 py-2 bg-tint/5 border border-tint/10 rounded-lg text-sm text-text focus:outline-none focus:ring-1 focus:ring-indigo-500/50 placeholder-gray-600"
               placeholder="Brief description of what this policy does" />
           </div>
 
@@ -241,7 +262,7 @@ function PolicyModal({
               value={blockedInput}
               onChange={(e) => setBlockedInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addChip(blockedInput, setBlockedInput, blocked, setBlocked); }}}
-              className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-red-500/30 placeholder-gray-600 font-mono"
+              className="w-full px-3 py-2 bg-tint/5 border border-tint/10 rounded-lg text-sm text-text focus:outline-none focus:ring-1 focus:ring-red-500/30 placeholder-gray-600 font-mono"
               placeholder="Type keyword + Enter to add" />
           </div>
 
@@ -262,13 +283,13 @@ function PolicyModal({
               value={domainInput}
               onChange={(e) => setDomainInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addChip(domainInput, setDomainInput, domains, setDomains); }}}
-              className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-emerald-500/30 placeholder-gray-600 font-mono"
+              className="w-full px-3 py-2 bg-tint/5 border border-tint/10 rounded-lg text-sm text-text focus:outline-none focus:ring-1 focus:ring-emerald-500/30 placeholder-gray-600 font-mono"
               placeholder="Type domain + Enter to add (e.g. example.com)" />
           </div>
 
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose}
-              className="flex-1 py-2 rounded-lg border border-[#2D3748] text-sm text-gray-400 hover:text-white hover:bg-white/5 transition-all">
+              className="flex-1 py-2 rounded-lg border border-border text-sm text-gray-400 hover:text-text hover:bg-tint/5 transition-all">
               Cancel
             </button>
             <button type="submit" disabled={loading}

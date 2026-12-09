@@ -27,9 +27,9 @@ export function SeverityChart({ severity }: SeverityChartProps) {
   const total = data.reduce((s, d) => s + d.value, 0);
 
   return (
-    <div className="rounded-xl border border-[#2D3748] bg-[#111827] p-5">
+    <div className="rounded-xl border border-border bg-surface p-5">
       <div className="mb-4">
-        <h3 className="text-sm font-semibold text-white">Severity Breakdown</h3>
+        <h3 className="text-sm font-semibold text-text">Severity Breakdown</h3>
         <p className="text-xs text-gray-500 mt-0.5">{total} total incidents</p>
       </div>
       <ResponsiveContainer width="100%" height={180}>
