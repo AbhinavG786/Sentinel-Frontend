@@ -19,15 +19,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const [events] = useState(() => new EventTarget());
 
   useEffect(() => {
-    if (!token) {
-      const auth = useAuthStore.getState();
-      if (!auth.token) {
-        auth.logout();
-        const from = location.pathname + location.search;
-        window.location.replace(`/login?${new URLSearchParams({ from })}`);
-      }
-      return;
-    }
+    if (!token) return;
     const socket = io(SOCKET_URL, { auth: { token }, autoConnect: false });
     const notify = (event: string, payload: unknown) =>
       events.dispatchEvent(new CustomEvent(event, { detail: payload }));

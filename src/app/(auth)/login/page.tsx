@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -39,8 +40,14 @@ export default function LoginPage() {
       const target = new URL(from?.startsWith("/") ? from : "/", window.location.origin);
       router.replace(target.origin === window.location.origin ? target.pathname + target.search : "/");
     } catch (err: unknown) {
-      const error = err as { response?: { data?: { message?: string; error?: string } } };
-      setServerError(error.response?.data?.message || error.response?.data?.error || "Unable to sign in. Please try again.");
+      const response = isAxiosError<{ message?: string; error?: string }>(err) ? err.response : undefined;
+      if (response?.status === 401) {
+        setServerError("Email or password is incorrect.");
+      } else if (!response || response.status >= 500) {
+        setServerError("The sign-in service is unavailable. Please try again.");
+      } else {
+        setServerError(response.data?.message || response.data?.error || "Unable to sign in. Please try again.");
+      }
     }
   };
 

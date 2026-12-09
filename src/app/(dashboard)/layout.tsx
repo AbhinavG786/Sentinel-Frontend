@@ -1,19 +1,22 @@
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
+import { DashboardSession } from "@/components/layout/DashboardSession";
 import { RealtimeProvider } from "@/components/realtime/RealtimeProvider";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <RealtimeProvider>
-      <div className="flex h-screen overflow-hidden">
-        <Sidebar />
-        <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-          <Header />
-          <main className="flex-1 overflow-y-auto p-4 sm:p-6">
-            {children}
-          </main>
+    <DashboardSession>
+      <RealtimeProvider>
+        <div className="flex h-screen overflow-hidden">
+          <Sidebar />
+          <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+            <Header />
+            <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+              {children}
+            </main>
+          </div>
         </div>
-      </div>
-    </RealtimeProvider>
+      </RealtimeProvider>
+    </DashboardSession>
   );
 }

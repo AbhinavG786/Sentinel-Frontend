@@ -8,8 +8,8 @@ export const usersApi = {
   register: (name: string, email: string, password: string) =>
     apiClient.post<{ token: string; user: User }>("/users/register", { name, email, password }).then((r) => r.data),
 
-  get: (id: string) =>
-    apiClient.get<User>(`/users/${id}`).then((r) => r.data),
+  get: (id: string, signal?: AbortSignal) =>
+    apiClient.get<User>(`/users/${id}`, { signal }).then((r) => r.data),
 
   update: (id: string, dto: Partial<User & { password: string }>) =>
     apiClient.patch<{ updatedUser: User }>(`/users/${id}`, dto).then((r) => r.data.updatedUser),

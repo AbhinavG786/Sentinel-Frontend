@@ -14,7 +14,7 @@
   --sentinel-tint: 255 255 255;
 }
 
-.light {
+:root:not(.dark) {
   color-scheme: light;
   --sentinel-bg: #f4f6fb;
   --sentinel-surface: #ffffff;
