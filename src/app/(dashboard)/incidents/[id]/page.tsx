@@ -200,7 +200,6 @@ export default function IncidentDetailPage({ params }: { params: Promise<{ id: s
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-text">AI Analysis</h3>
-                <p className="text-[10px] text-gray-500">Powered by Gemini</p>
               </div>
               {incident.ai_summary && (
                 <div className="ml-auto flex items-center gap-2">
